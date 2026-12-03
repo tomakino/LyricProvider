@@ -10,7 +10,10 @@
 ![Downloads](https://img.shields.io/github/downloads/tomakino/LyricProvider/total?style=flat&color=orange)
 ![License](https://img.shields.io/github/license/tomakino/LyricProvider?style=flat)
 ![Last Commit](https://img.shields.io/github/last-commit/tomakino/LyricProvider?style=flat)
+![QQ Group](https://img.shields.io/github/last-commit/tomakino/LyricProvider?style=flat)
 
+<a href="https://qm.qq.com/q/IXif8Zi0Iq"><img src="https://img.shields.io/badge/QQ交流群-0084FF?style=flat&logo=qq&logoColor=white" alt="QQ Group"></a>
+  
 <p align="left">
   <a href="README-English.md"><img src="https://img.shields.io/badge/Document-English-red.svg" alt="EN"></a>
 </p>
