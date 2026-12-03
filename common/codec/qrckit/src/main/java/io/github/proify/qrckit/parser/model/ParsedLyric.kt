@@ -7,8 +7,8 @@
 package io.github.proify.qrckit.parser.model
 
 import io.github.proify.extensions.findClosest
-import io.github.proify.lrckit.LrcDocument
 import io.github.proify.lrckit.LrcParser
+import io.github.proify.lyricon.lyric.model.LyricLine
 import io.github.proify.lyricon.lyric.model.RichLyricLine
 import io.github.proify.qrckit.parser.QrcParser
 import kotlinx.serialization.Serializable
@@ -25,20 +25,15 @@ data class ParsedLyric(
     val translationRaw: String? = null,
     val romaRaw: String? = null
 ) {
-    /** 合并翻译与罗马音后的富歌词行；翻译为 `//` 时置空。 */
+    /** 合并翻译与罗马音后的富歌词行；翻译或罗马音为 `//` 或空白时置空。 */
     val richLyricLines: List<RichLyricLine> by lazy {
-        val raw = lyricsRaw?.takeIf { it.isNotBlank() } ?: return@lazy emptyList()
+        if (lyricsRaw.isNullOrBlank()) return@lazy emptyList()
 
-        val transIndex = translationDocument.lines
-        val romaIndex = romaDocument.lines
+        val sourceLines = parseLines(lyricsRaw)
+        if (sourceLines.isEmpty()) return@lazy emptyList()
 
-        val sourceLines = runCatching { QrcParser.parseXml(raw).firstOrNull()?.lines }
-            .getOrNull()
-            ?.takeIf { it.isNotEmpty() }
-            ?: runCatching { QrcParser.parseLyric(raw).second }
-                .getOrNull()
-                ?.takeIf { it.isNotEmpty() }
-            ?: lyricsDocument.lines
+        val transIndex = parseLines(translationRaw).filter { !it.text.isNullOrBlank() }
+        val romaIndex = parseLines(romaRaw).filter { !it.text.isNullOrBlank() }
 
         sourceLines.map { line ->
             RichLyricLine(
@@ -46,31 +41,28 @@ data class ParsedLyric(
                 end = line.end,
                 duration = line.duration,
                 text = line.text,
-                translation = transIndex.findClosest(line.begin, 50)
-                    ?.text.takeUnless {
-                        it?.trim() == "//"
+                translation = transIndex.findClosest(line.begin, 100)
+                    ?.text?.trim()?.takeUnless {
+                        it.isEmpty() || it == "//"
                     },
-                roma = romaIndex.findClosest(line.begin, 50)?.text,
+                roma = romaIndex.findClosest(line.begin, 100)
+                    ?.text?.trim()?.takeUnless {
+                        it.isEmpty() || it == "//"
+                    },
                 words = line.words
             )
         }
     }
 
-    /** 主歌词的 LRC 回退文档。 */
-    private val lyricsDocument: LrcDocument by lazy {
-        val raw = lyricsRaw
-        if (raw.isNullOrBlank()) LrcDocument() else LrcParser.parse(raw)
-    }
-
-    /** 翻译文本的 LRC 文档。 */
-    private val translationDocument: LrcDocument by lazy {
-        val raw = translationRaw
-        if (raw.isNullOrBlank()) LrcDocument() else LrcParser.parse(raw)
-    }
-
-    /** 罗马音的 LRC 文档。 */
-    private val romaDocument: LrcDocument by lazy {
-        val raw = romaRaw
-        if (raw.isNullOrBlank()) LrcDocument() else LrcParser.parse(raw)
+    /** 统一支持 QRC XML、纯 QRC 文本与标准 LRC 三种格式。 */
+    private fun parseLines(raw: String?): List<LyricLine> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching { QrcParser.parseXml(raw).firstOrNull()?.lines }
+            .getOrNull()
+            ?.takeIf { it.isNotEmpty() }
+            ?: runCatching { QrcParser.parseLyric(raw).second }
+                .getOrNull()
+                ?.takeIf { it.isNotEmpty() }
+            ?: LrcParser.parse(raw).lines
     }
 }
