@@ -37,6 +37,8 @@ object QQMusic : YukiBaseHooker() {
 
     private const val ACTION_LYRIC_SETTINGS_CHANGED =
         "io.github.proify.lyricon.ACTION_SETTINGS_CHANGED"
+    private const val ACTION_QUERY_SETTINGS =
+        "io.github.proify.lyricon.ACTION_QUERY_SETTINGS"
     private const val PREF_NAME_QQMUSIC = "qqmusicplayer"
     private const val KEY_DISPLAY_TRANS = "showtranslyric"
     private const val KEY_DISPLAY_ROMA = "showromalyric"
@@ -53,7 +55,15 @@ object QQMusic : YukiBaseHooker() {
     }
 
     /**
-     * 处理主进程逻辑：监听 QQ 音乐内部设置变更并广播
+     * 处理主进程逻辑：监听 QQ 音乐内部设置变更并广播；同时承担「读取默认显示设置」的职责。
+     *
+     * 为什么读取要放在主进程：QQ 音乐的 `qqmusicplayer` 偏好由 `MMKVSpProxy` 托管，
+     * 其 `getInt/getBoolean` 在 MMKV 缺键时会回落到系统 SharedPreferences 并把值写回。
+     * 如果 provider 在播放器进程（`com.tencent.qqmusic:QQPlayerService`）用 MODE_PRIVATE
+     * 抢先打开同一个文件，框架会在该进程缓存一份 `SharedPreferencesImpl`，
+     * 之后主进程写入的新值会被播放器进程的陈旧缓存覆盖 —— 表现为设置页勾选不生效、
+     * 重启后音质回滚（Issue #153）。主进程是这些偏好的真正所有者，在主进程读不会引入
+     * 这份跨进程陈旧缓存。
      */
     private class MainProcessHook {
         fun hook(loader: ClassLoader) {
@@ -80,6 +90,32 @@ object QQMusic : YukiBaseHooker() {
                         }
                     }
                 }
+
+            // 播放器进程启动后会发 ACTION_QUERY_SETTINGS 索取当前值，这里读到再回播，
+            // 这样播放器进程永远不需要自己打开 qqmusicplayer 偏好文件。
+            ContextCompat.registerReceiver(
+                hostApplication ?: return,
+                object : BroadcastReceiver() {
+                    override fun onReceive(context: Context?, intent: Intent?) {
+                        val ctx = context ?: return
+                        val prefs = ctx.getSharedPreferences(
+                            PREF_NAME_QQMUSIC,
+                            Context.MODE_PRIVATE
+                        )
+                        for (key in arrayOf(KEY_DISPLAY_TRANS, KEY_DISPLAY_ROMA)) {
+                            ctx.sendBroadcast(
+                                Intent(ACTION_LYRIC_SETTINGS_CHANGED).apply {
+                                    putExtra("setting_key", key)
+                                    putExtra("setting_value", prefs.getBoolean(key, false))
+                                    setPackage(ctx.packageName)
+                                }
+                            )
+                        }
+                    }
+                },
+                IntentFilter(ACTION_QUERY_SETTINGS),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
         }
     }
 
@@ -154,21 +190,19 @@ object QQMusic : YukiBaseHooker() {
                 logo = ProviderLogo.fromSvg(Constants.ICON)
             )
 
-            // 初始化显示设置
-            val prefs = application.getSharedPreferences(PREF_NAME_QQMUSIC, Context.MODE_PRIVATE)
-            provider.player.apply {
-                val isDisplayTranslation = prefs.getBoolean(KEY_DISPLAY_TRANS, false)
-                val isDisplayRoma = prefs.getBoolean(KEY_DISPLAY_ROMA, false)
-                setDisplayTranslation(isDisplayTranslation)
-                setDisplayRoma(isDisplayRoma)
-                YLog.debug(
-                    tag = TAG,
-                    msg = "Initial display settings: trans -> ${isDisplayTranslation}, roma -> $isDisplayRoma"
-                )
-            }
-
+            // 注意：不要在这里 getSharedPreferences(PREF_NAME_QQMUSIC)。
+            // 播放器进程一旦打开该文件，框架会在本进程缓存一份 SharedPreferencesImpl，
+            // 导致主进程对 qqmusicplayer 的写入被本进程的陈旧缓存覆盖
+            // （音质设置页勾选不生效 / 重启后回滚，Issue #153）。
+            // 初始显示设置改为向主进程索取，见 MainProcessHook 里的 ACTION_QUERY_SETTINGS 处理。
             provider.register()
             this.lyriconProvider = provider
+
+            application.sendBroadcast(
+                Intent(ACTION_QUERY_SETTINGS).apply {
+                    setPackage(application.packageName)
+                }
+            )
         }
 
         // --- 歌曲数据处理 ---
