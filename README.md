@@ -66,6 +66,7 @@
 - [NeriPlayer](https://github.com/cwuom/NeriPlayer)
 - [流声音乐](https://github.com/bileizhen/CurrentMusicX)
 - [CPPlayer](https://github.com/Aurora-Nasa-1/CPPlayer-KMP)
+- [BakaMusic](https://github.com/Zencok/BakaMusic)
 
 #### 已适配了但没有你的播放器？请[提交 issue](https://github.com/tomakino/LyricProvider/issues)。
    
