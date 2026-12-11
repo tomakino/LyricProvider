@@ -47,6 +47,7 @@ object QQMusicHD : YukiBaseHooker() {
 
     private val internalScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val ongoingDownloads = ConcurrentHashMap.newKeySet<String>()
+    private val refreshedLegacyCacheIds = ConcurrentHashMap.newKeySet<String>()
 
     private var isCreated = false
     override fun onHook() {
@@ -142,15 +143,22 @@ object QQMusicHD : YukiBaseHooker() {
         val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: ""
         val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
 
-        // 优先检查本地缓存
-        DiskSongCache.get(songId)?.let { cachedSong ->
-            provider?.player?.setSong(cachedSong)
-            return
-        }
-
-        // 无缓存时先更新基本信息，再异步下载歌词
         val initialSong = Song(id = songId, name = title, artist = artist, duration = duration)
-        provider?.player?.setSong(initialSong)
+
+        // 优先检查本地缓存；若旧缓存不含翻译/罗马音则仅推送展示并允许后台重拉一次以完成自愈
+        val cachedSong = DiskSongCache.get(songId)
+        if (cachedSong != null) {
+            provider?.player?.setSong(cachedSong)
+            val hasRichExtras = cachedSong.lyrics.orEmpty().any {
+                !it.translation.isNullOrBlank() || !it.roma.isNullOrBlank()
+            }
+            if (hasRichExtras || !refreshedLegacyCacheIds.add(songId)) {
+                return
+            }
+        } else {
+            // 无缓存时先更新基本信息，再异步下载歌词
+            provider?.player?.setSong(initialSong)
+        }
 
         if (!ongoingDownloads.add(songId)) return
 
