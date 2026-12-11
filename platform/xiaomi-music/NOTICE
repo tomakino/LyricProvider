@@ -1,0 +1,11 @@
+Xiaomi Music provider for LyricProvider
+
+Portions adapted from the LyricProvider QQ Music module.
+Copyright 2026 Proify, Tomakino.
+https://github.com/tomakino/LyricProvider/tree/5da33660532042f415bedfa1f501238e3902fb1c/platform/qq-music
+
+Lyric hooks and field mappings adapted from LyricInfo's MiuiPlayerProvider
+by limczhh and the LyricInfo contributors.
+https://github.com/limczhh/LyricInfo/blob/ed2829d54fd3cc952ff9ba25a9a9b61c153cf0b4/app/src/main/java/com/lidesheng/lyricinfo/providers/miuiplayer/MiuiPlayerProvider.kt
+
+Licensed under the Apache License, Version 2.0. See the repository LICENSE.
