@@ -14,6 +14,17 @@
 
 <a href="https://qm.qq.com/q/IXif8Zi0Iq"><img src="https://img.shields.io/badge/QQ交流群-0084FF?style=flat&logo=qq&logoColor=white" alt="QQ Group"></a>
 
+这个项目是一个负责把各平台歌词数据，解析转换为统一格式，供不同订阅者接收。
+
+## 特征
+- 逐字歌词
+- 翻译
+- 罗马音
+- 对唱格式
+- 背景人声
+
+对唱格式和背景人声目前仅支持Apple Music
+
 ## 🎵 支持平台
 
 ### 核心适配列表
