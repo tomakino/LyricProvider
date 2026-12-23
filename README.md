@@ -13,10 +13,6 @@
 ![QQ Group](https://img.shields.io/github/last-commit/tomakino/LyricProvider?style=flat)
 
 <a href="https://qm.qq.com/q/IXif8Zi0Iq"><img src="https://img.shields.io/badge/QQ交流群-0084FF?style=flat&logo=qq&logoColor=white" alt="QQ Group"></a>
-  
-<p align="left">
-  <a href="README-English.md"><img src="https://img.shields.io/badge/Document-English-red.svg" alt="EN"></a>
-</p>
 
 ## 🎵 支持平台
 
