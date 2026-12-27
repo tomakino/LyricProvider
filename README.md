@@ -74,6 +74,7 @@
 - [CPPlayer](https://github.com/Aurora-Nasa-1/CPPlayer-KMP)
 - [BakaMusic](https://github.com/Zencok/BakaMusic)
 - [AuraPlayer](https://github.com/ColdP/AuraPlayer)
+- [Melox](https://github.com/Inefy-03/Melox)
 
 #### 已适配了但没有你的播放器？请[提交 issue](https://github.com/tomakino/LyricProvider/issues)。
    
