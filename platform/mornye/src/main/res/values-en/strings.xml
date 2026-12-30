@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Mornye Provider</string>
+    <string name="xposed_description">Provides Mornye lyrics (embedded in the audio file) to Lyricon, shown romanized</string>
+    <string name="lyricon_module_description">Lyrics from Mornye, romanized instead of the original text.</string>
+</resources>
