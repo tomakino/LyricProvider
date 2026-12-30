@@ -8,6 +8,8 @@
     <string name="app_name">PowerAmp歌词适配</string>
     <string name="xposed_description">为词幕提供 PowerAmp 的歌词适配</string>
     <string name="settings_title">插件设置</string>
+    <string name="status_prefs_unavailable_title">配置暂不可用</string>
+    <string name="status_prefs_unavailable_desc">模块未在 LSPosed 中激活，或 Xposed 服务尚未连接。</string>
     <string name="category_display">显示设置</string>
     <string name="title_translation">启用翻译</string>
     <string name="desc_translation">如果歌词包含翻译，则尝试显示</string>

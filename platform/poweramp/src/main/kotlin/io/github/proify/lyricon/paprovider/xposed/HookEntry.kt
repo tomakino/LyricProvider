@@ -6,27 +6,32 @@
 
 package io.github.proify.lyricon.paprovider.xposed
 
+import com.highcapable.yukihookapi.YukiHook
 import com.highcapable.yukihookapi.annotation.xposed.YukiHookLibXposedEntry
-import com.highcapable.yukihookapi.hook.factory.configure
-import com.highcapable.yukihookapi.hook.factory.encase
 import com.highcapable.yukihookapi.hook.xposed.YukiHookXposedModule
+import io.github.proify.lyricon.paprovider.BuildConfig
 
 @YukiHookLibXposedEntry(
-    targetApiVersion = 101,
-    scope = ["com.maxmpz.audioplayer", "com.maxmpz.audioplayer.unlock"],
+    minApiVersion = 101,
+    targetApiVersion = 102,
+    scope = ["com.maxmpz.audioplayer"],
     staticScope = true
 )
-class HookEntry : YukiHookXposedModule {
+open class HookEntry : YukiHookXposedModule {
 
-    override fun onHook() = encase {
-        loadApp(name = "com.maxmpz.audioplayer", PowerAmp)
-        loadApp(name = "com.maxmpz.audioplayer.unlock", PowerAmp)
+    override fun onHook() {
+        YukiHook.encase {
+            loadApp(name = "com.maxmpz.audioplayer", PowerAmp)
+        }
     }
 
-    override fun onInit() = configure {
-        debug = true
-        logging {
-            tag = Constants.LOG_TAG
+    override fun onInit() {
+        super.onInit()
+        YukiHook.configure {
+            debug = BuildConfig.DEBUG
+            logging {
+                tag = Constants.LOG_TAG
+            }
         }
     }
 }

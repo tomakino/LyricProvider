@@ -4,57 +4,32 @@
  * http://www.apache.org/licenses/LICENSE-2.0
  */
 
-@file:Suppress("unused")
-
 package io.github.proify.lyricon.paprovider.xposed
 
-import android.annotation.SuppressLint
 import io.github.proify.cloudlyric.CloudLyrics
 import io.github.proify.cloudlyric.ProviderLyrics
 import io.github.proify.cloudlyric.SearchOptions
+import io.github.proify.cloudlyric.provider.LyricsConfig
 import io.github.proify.cloudlyric.provider.lrclib.LrcLibProvider
 import io.github.proify.cloudlyric.provider.qq.QQMusicProvider
 import io.github.proify.extensions.isChinese
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.launch
 import java.util.Locale
 
 object Downloader {
 
-    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    val cloudLyrics: CloudLyrics by lazy {
+        CloudLyrics(LyricsConfig.ALL_PROVIDERS)
+    }
 
-    @SuppressLint("ConstantLocale")
-    val cloudLyrics = CloudLyrics(
-        if (Locale.getDefault().isChinese()) {
-            listOf(
-                QQMusicProvider()
-            )
+    suspend fun search(block: SearchOptions.() -> Unit): List<ProviderLyrics> {
+        val preferredProviderId = if (Locale.getDefault().isChinese()) {
+            QQMusicProvider.ID
         } else {
-            listOf(
-                LrcLibProvider()
-            )
+            LrcLibProvider.ID
         }
-    )
-
-    fun search(
-        metadata: TrackMetadata,
-        downloadCallback: DownloadCallback,
-        block: SearchOptions.() -> Unit
-    ) {
-        scope.launch {
-            try {
-                val response = cloudLyrics.search(block)
-                downloadCallback.onDownloadFinished(metadata, response)
-            } catch (e: Exception) {
-                downloadCallback.onDownloadFailed(metadata, e)
-            }
+        return cloudLyrics.search {
+            prefer(score = 10) { it.provider.id == preferredProviderId }
+            block()
         }
     }
-}
-
-interface DownloadCallback {
-    fun onDownloadFinished(metadata: TrackMetadata, response: List<ProviderLyrics>)
-    fun onDownloadFailed(metadata: TrackMetadata, e: Exception)
 }
