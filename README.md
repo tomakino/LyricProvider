@@ -48,6 +48,7 @@
 | [Symfonium](https://symfonium.app)                                       | `symfonium`     | 支持普通歌词/逐字歌词                     |
 | [Splayer Android](https://github.com/SPlayer-Dev/SPlayer-for-Android/)   | `splayer`       | 支持普通歌词/逐字歌词                     |
 | [RetroMusicPlayer](https://github.com/RetroMusicPlayer/RetroMusicPlayer) | `retro`         | 支持普通歌词/逐字歌词                     |
+| [Mornye](https://github.com/mornyeapp/Mornye)                            | `mornye`        | 读取歌曲内嵌歌词/.lrc，支持逐字、翻译，罗马音替换原文 |
 
 ### 通用/特殊模块
 
@@ -103,6 +104,8 @@
 ## 👥 贡献者
 
 [![Contributors](https://contrib.rocks/image?repo=tomakino/LyricProvider)](https://github.com/tomakino/LyricProvider/graphs/contributors)
+
+Mornye 适配：[Evergreenpro](https://github.com/Evergreenpro)
 
 ### ⭐ Star 增长
 
