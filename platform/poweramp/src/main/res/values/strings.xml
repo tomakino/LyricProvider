@@ -9,6 +9,8 @@
     <string name="xposed_description">Provides PowerAmp lyric support for Lyricon</string>
 
     <string name="settings_title">Plugin Settings</string>
+    <string name="status_prefs_unavailable_title">Settings Unavailable</string>
+    <string name="status_prefs_unavailable_desc">Module is not activated in LSPosed or the Xposed service is not connected yet.</string>
     <string name="category_display">Display Settings</string>
     <string name="title_translation">Enable Translation</string>
     <string name="desc_translation">Attempt to display translations if available in lyrics</string>

@@ -7,6 +7,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
+        android:name="com.highcapable.yukihookapi.hook.xposed.application.ModuleApplication"
         android:allowBackup="true"
         android:description="@string/xposed_description"
         android:icon="@mipmap/ic_launcher"

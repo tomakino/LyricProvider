@@ -7,10 +7,14 @@
 package io.github.proify.lyricon.paprovider.app.ui
 
 import android.os.Bundle
+import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import com.highcapable.yukihookapi.YukiHook
 import com.highcapable.yukihookapi.hook.factory.dataChannel
 import com.highcapable.yukihookapi.hook.factory.preferences
 import com.highcapable.yukihookapi.hook.log.YLog
+import com.highcapable.yukihookapi.hook.xposed.channel.data.ChannelData
+import com.highcapable.yukihookapi.hook.xposed.preference.YukiHookPreferences
 import io.github.proify.lyricon.paprovider.R
 import io.github.proify.lyricon.paprovider.bridge.BridgeConstants
 import io.github.proify.lyricon.paprovider.bridge.Configs
@@ -22,11 +26,12 @@ class SettingsActivity : AppCompatActivity() {
         resources.getStringArray(R.array.xposed_scope)
     }
 
-    val channels by lazy {
+    private val channels by lazy {
         xposedScope.map { dataChannel(it) }
     }
 
     private lateinit var binding: ActivitySettingsBinding
+    private var isUpdatingUi = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,50 +39,100 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         initViews()
+        YukiHook.Status.observeFrameworkService(lifecycle) {
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    syncSwitchStates()
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncSwitchStates()
     }
 
     private fun initViews() {
-        binding.switchTranslation.isChecked = preferences().get(Configs.ENABLE_TRANSLATION)
-        binding.switchNetSearch.isChecked = preferences().get(Configs.ENABLE_NET_SEARCH)
-
-        //binding.switchAutoSave.isChecked = prefs().get(Config.ENABLE_AUTO_SAVE)
-        //updateAutoSaveState(binding.switchNetSearch.isChecked)
+        setSupportActionBar(binding.toolbar)
+        syncSwitchStates()
 
         binding.switchTranslation.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingUi) return@setOnCheckedChangeListener
             YLog.debug("[设置] 翻译显示 -> $isChecked")
-            preferences().edit().apply {
-                put(Configs.ENABLE_TRANSLATION, isChecked)
-                commit() //使用 commit() 而不是 apply()，确保数据被立即写入
+            if (savePreference { put(Configs.ENABLE_TRANSLATION, isChecked) }) {
+                notifySettingChanged(BridgeConstants.CHANNEL_ENABLE_TRANSLATION, isChecked)
+            } else {
+                syncSwitchStates()
             }
-            notifySettingsChanged()
         }
 
         binding.switchNetSearch.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingUi) return@setOnCheckedChangeListener
             YLog.debug("[设置] 云端搜索 -> $isChecked")
-            preferences().edit().apply {
-                put(Configs.ENABLE_NET_SEARCH, isChecked)
-                commit()
+            if (savePreference { put(Configs.ENABLE_NET_SEARCH, isChecked) }) {
+                notifySettingChanged(BridgeConstants.CHANNEL_ENABLE_NET_SEARCH, isChecked)
+            } else {
+                syncSwitchStates()
             }
-            notifySettingsChanged()
-            //updateAutoSaveState(isChecked)
-        }
-
-//        binding.switchAutoSave.setOnCheckedChangeListener { _, isChecked ->
-//            YLog.debug("[设置] 自动保存 -> $isChecked")
-//            prefs().edit { put(Config.ENABLE_AUTO_SAVE, isChecked) }
-//        }
-
-        setSupportActionBar(binding.toolbar)
-    }
-
-    fun notifySettingsChanged() {
-        channels.forEach {
-            it.put(BridgeConstants.ACTION_SETTING_CHANGED)
         }
     }
 
-//    private fun updateAutoSaveState(isNetSearchEnabled: Boolean) {
-//        binding.switchAutoSave.isEnabled = isNetSearchEnabled
-//        binding.switchAutoSave.alpha = if (isNetSearchEnabled) 1.0f else 0.4f
-//    }
+    private fun syncSwitchStates() {
+        isUpdatingUi = true
+        try {
+            val prefs = runCatching { preferences() }.getOrNull()
+            val prefsAvailable = prefs?.isAvailable == true && prefs.isWritable
+            binding.cardPrefsUnavailable.visibility = if (prefsAvailable) View.GONE else View.VISIBLE
+            binding.switchTranslation.isEnabled = prefsAvailable
+            binding.switchNetSearch.isEnabled = prefsAvailable
+            binding.switchTranslation.isChecked = if (prefsAvailable) {
+                runCatching {
+                    prefs.get(Configs.ENABLE_TRANSLATION)
+                }.getOrDefault(Configs.ENABLE_TRANSLATION.value)
+            } else {
+                Configs.ENABLE_TRANSLATION.value
+            }
+            binding.switchNetSearch.isChecked = if (prefsAvailable) {
+                runCatching {
+                    prefs.get(Configs.ENABLE_NET_SEARCH)
+                }.getOrDefault(Configs.ENABLE_NET_SEARCH.value)
+            } else {
+                Configs.ENABLE_NET_SEARCH.value
+            }
+        } finally {
+            isUpdatingUi = false
+        }
+    }
+
+    private inline fun savePreference(
+        block: YukiHookPreferences.Editor.() -> Unit
+    ): Boolean = runCatching {
+        val prefs = preferences()
+        if (!prefs.isWritable) {
+            YLog.warn("Remote preferences are not writable yet; skipping save")
+            false
+        } else {
+            val committed = prefs.edit().let { editor ->
+                editor.block()
+                editor.commit()
+            }
+            if (!committed) {
+                YLog.warn("Remote preferences commit returned false")
+            }
+            committed
+        }
+    }.onFailure { e ->
+        YLog.error("Failed to save module preference", e)
+    }.getOrDefault(false)
+
+    private fun <T> notifySettingChanged(key: ChannelData<T>, value: T) {
+        channels.forEach { channel ->
+            runCatching {
+                channel.put(key, value)
+            }.onFailure { e ->
+                YLog.error("Failed to notify settings changed", e)
+            }
+        }
+    }
 }

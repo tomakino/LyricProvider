@@ -15,8 +15,8 @@ android {
     defaultConfig {
         applicationId = "io.github.proify.lyricon.paprovider"
         minSdk = 28
-        versionCode = 3
-        versionName = "1.0.6"
+        versionCode = 4
+        versionName = "1.0.7"
     }
 
     buildFeatures {
@@ -28,6 +28,7 @@ dependencies {
     implementation(project(":common:base:extensions-android"))
     implementation(project(":common:codec:lrckit"))
     implementation(project(":common:base:cloud-lyric-engine"))
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.material)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.appcompat)
